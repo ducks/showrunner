@@ -1,0 +1,11 @@
+/target
+**/dist/
+result
+.showrunner/
+*.fountain
+**/Series.toml
+**/Series.lock
+**/approved/
+**/candidates/
+/examples/
+/productions/

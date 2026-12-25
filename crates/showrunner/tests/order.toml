@@ -1,0 +1,20 @@
+schema = 1
+title = "Event ordering"
+locations = ["a"]
+facts = { flag = true }
+
+[[characters]]
+id = "actor"
+name = "Actor"
+location = "a"
+
+[[scenes]]
+id = "test"
+episode = "one"
+at = 1
+location = "a"
+cast = ["actor"]
+events = [
+  {id="check",action={kind = "require",who="actor",fact="flag"}},
+  {id="set",action={kind="learn",who="actor",fact="flag"}},
+]

@@ -1,0 +1,23 @@
+schema = 1
+title = "Slots"
+locations = ["a"]
+
+[[characters]]
+id = "x"
+name = "X"
+location = "a"
+
+[[scenes]]
+id = "s"
+episode = "short"
+at = 1
+location = "a"
+cast = ["x"]
+text = "{{slot}} {{fixed}}"
+[scenes.variants.slot]
+who = "x"
+choices = ["A","B","C"]
+[scenes.variants.fixed]
+who = "x"
+choices = ["D","E"]
+pin = 1

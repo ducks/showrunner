@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title}</title>
+<style>
+:root {{color-scheme:dark;--bg:#101d24;--fg:#e6ede9;--accent:#85dfbf;--line:#607d85}}
+:root.light {{color-scheme:light;--bg:#faf9f3;--fg:#152932;--accent:#00644f;--line:#849593}}
+body {{background:var(--bg);color:var(--fg);font:1.1rem/1.6 system-ui;margin:auto;padding:2rem 6%;max-width:54rem;overflow-wrap:anywhere}}
+h1 {{font:700 clamp(2rem,6vw,4rem)/1.1 system-ui;letter-spacing:-.04em;margin-bottom:0}}
+h2,nav,small {{font:1rem/2 monospace}}
+h2 {{border-bottom:1px solid var(--line);margin-top:2.5rem}}
+a,small,h2,summary {{color:var(--accent)}}
+nav a {{margin-right:1.4rem}}
+article {{border-left:2px solid var(--line);padding-left:1rem;margin-bottom:2rem}}
+dd {{margin:0 0 1rem}}
+dt {{font-weight:bold}}
+button {{float:right;color:inherit;background:none;border:1px solid var(--line);padding:.5rem}}
+button,summary {{cursor:pointer}}
+pre {{white-space:pre-wrap;line-height:1.5;max-width:65ch}}
+</style>
+<header>
+<button hidden id="theme">Light mode</button>
+<script>
+const button = document.querySelector('#theme');
+function theme(light) {{
+    document.documentElement.classList.toggle('light', light);
+    button.textContent = light ? 'Dark mode' : 'Light mode';
+}}
+button.hidden = false;
+button.onclick = () => {{
+    const light = !document.documentElement.classList.contains('light');
+    theme(light);
+    try {{ localStorage.setItem('showrunner.theme', String(light)); }} catch {{}}
+}};
+try {{ theme(localStorage.getItem('showrunner.theme') === 'true'); }} catch {{}}
+</script>
+<small>SHOWRUNNER / PRODUCTION FILES</small>
+<nav><a href="#readme">README.md</a><a href="#cast">CHARACTERS.md</a><a href="#issues">ISSUES.md</a></nav>
+</header>
+<main>
+<h1 id="readme">{title}</h1>
+<p><em>{tagline}</em></p><p>{pitch}</p>
+<h2 id="cast">CHARACTERS.md</h2><dl>

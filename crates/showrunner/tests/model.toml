@@ -1,0 +1,82 @@
+schema = 1
+title = "Test"
+locations = ["a","b"]
+facts = { flag = true, ready = false }
+objects = { item = "x" }
+deferred = ["task"]
+outcomes = [{kind="knows",who="x",fact="flag"}]
+
+[[characters]]
+id = "x"
+name = "X"
+location = "a"
+
+[[characters]]
+id = "y"
+name = "Y"
+location = "a"
+world = "secondary"
+
+[[relationships]]
+source = "x"
+target = "y"
+trust = 10
+
+[[relationships]]
+source = "y"
+target = "x"
+trust = 30
+
+[[scenes]]
+id = "s1"
+episode = "one"
+at = 2
+location = "a"
+cast = ["x","y"]
+events = [
+  {id="e1",action={kind="learn",who="x",fact="flag"}},
+  {id="e2",action={kind="trust",who="x",target="y",delta=5}},
+  {id="e3",action={kind="open",thread="task"}},
+  {id="e4",action={kind="reveal",fact="flag"}},
+  {id="e5",action={kind="transfer",who="x",to="y",object="item"}},
+]
+
+[[scenes]]
+id = "s2"
+episode = "two"
+at = 1
+location = "a"
+cast = ["y"]
+depends = ["s1"]
+role = "callback"
+requires = [{kind="audience",fact="flag"}]
+
+[planning]
+max_scenes = 2
+budget = 12
+goals = [{kind="knows",who="y",fact="ready"}]
+
+[[planning.storylets]]
+id = "apply"
+location = "a"
+cast = ["y"]
+requires = [{kind="true",fact="ready"}]
+effects = [{id="apply",action={kind="learn",who="y",fact="ready"}}]
+seconds = 1
+text = ""
+
+[[planning.storylets]]
+id = "enable"
+location = "a"
+cast = []
+effects = [{id="on",action={kind="establish",fact="ready"}}]
+seconds = 1
+text = ""
+
+[[planning.storylets]]
+id = "enable-alt"
+location = "a"
+cast = []
+effects = [{id="alt",action={kind="establish",fact="ready"}}]
+seconds = 2
+text = ""

@@ -1,0 +1,12 @@
+schema = 1
+title = "Untitled"
+locations = ["stage"]
+characters = []
+
+[[scenes]]
+id = "opening"
+episode = "short"
+at = 1
+location = "stage"
+cast = []
+text = ""

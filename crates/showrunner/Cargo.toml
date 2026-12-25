@@ -1,0 +1,20 @@
+[package]
+name = "showrunner"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Stories as code. Reproducible fiction."
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+clap = { version = "4", features = ["derive"] }
+blake3 = { version = "1", features = ["pure"] }
+
+[dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }
+
+[[bench]]
+name = "stages"
+harness = false

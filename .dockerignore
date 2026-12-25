@@ -1,0 +1,13 @@
+.git
+target
+dist
+**/dist
+result
+rust-toolchain.toml
+**/*.fountain
+**/Series.toml
+**/Series.lock
+**/approved
+**/candidates
+examples
+productions
