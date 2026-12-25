@@ -1,5 +1,6 @@
 //! Story time transitions and the separate viewer projection.
 use super::*;
+use record::{Phase, Recorder, Step};
 pub fn host() -> WorldId {
     WorldId("host".into())
 }
@@ -148,7 +149,7 @@ impl Action {
         }
     }
 }
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Person {
     pub location: LocationId,
     pub world: WorldId,
@@ -156,7 +157,7 @@ pub struct Person {
     pub beliefs: BTreeMap<FactId, Belief>,
     pub goals: BTreeSet<String>,
 }
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct State {
     pub people: BTreeMap<CharacterId, Person>,
     pub facts: BTreeMap<FactId, bool>,
@@ -402,11 +403,21 @@ pub fn context(mut d: Box<Diagnostic>, s: &Scene) -> Box<Diagnostic> {
 }
 /// Cut at a scene in story time and at its corresponding presentation boundary for viewers.
 pub fn replay(p: &Production, cut: Option<(&SceneId, bool)>) -> ResultOf<State> {
+    replay_observed(p, cut, None)
+}
+pub(crate) fn replay_observed(
+    p: &Production,
+    cut: Option<(&SceneId, bool)>,
+    mut log: Option<&mut Recorder>,
+) -> ResultOf<State> {
     unique(p.scenes.iter().flat_map(|s| s.events.iter().map(|e| &e.id)))?;
     let mut state = State::initial(p)?;
-    let mut order: Vec<_> = p.scenes.iter().collect();
-    order.sort_by_key(|s| s.at);
-    unique(order.iter().map(|s| &s.at))?;
+    if let Some(log) = &mut log {
+        log.start_state(&state)
+    }
+    let mut order: Vec<_> = p.scenes.iter().enumerate().collect();
+    order.sort_by_key(|(_, s)| s.at);
+    unique(order.iter().map(|(_, s)| &s.at))?;
     let boundary = if let Some((id, after)) = cut {
         Some((
             p.scenes
@@ -418,14 +429,34 @@ pub fn replay(p: &Production, cut: Option<(&SceneId, bool)>) -> ResultOf<State> 
     } else {
         None
     };
-    for s in order {
+    for (i, s) in order {
         if let Some((i, after)) = boundary
             && (s.at > p.scenes[i].at || (!after && s.at == p.scenes[i].at))
         {
             break;
         }
+        let origin = Some((s, i));
+        if let Some(l) = &mut log {
+            l.push(Phase::Story, origin, Step::Entered, None)
+        }
         for id in &s.cast {
-            if state.people.get(id).ok_or_else(|| missing(id))?.location != s.location {
+            let present = state.people.get(id).ok_or_else(|| missing(id))?.location == s.location;
+            if let Some(l) = &mut log {
+                l.push(
+                    Phase::Story,
+                    origin,
+                    Step::Check {
+                        condition: Condition::At {
+                            who: id.clone(),
+                            location: s.location.clone(),
+                        },
+                        stage: "cast".into(),
+                        passed: present,
+                    },
+                    None,
+                )
+            }
+            if !present {
                 return Err(context(
                     error("E0101", format!("{id} is not at {}", s.location)),
                     s,
@@ -434,7 +465,7 @@ pub fn replay(p: &Production, cut: Option<(&SceneId, bool)>) -> ResultOf<State> 
         }
         for c in &s.requires {
             if !matches!(c, Condition::Audience { .. }) {
-                state.check(c).map_err(|d| context(d, s))?
+                evaluate(&state, c, "requires", origin, &mut log).map_err(|d| context(d, s))?
             }
         }
         for e in &s.events {
@@ -449,34 +480,67 @@ pub fn replay(p: &Production, cut: Option<(&SceneId, bool)>) -> ResultOf<State> 
             } else {
                 state.apply(e)
             };
+            if let Some(l) = &mut log {
+                l.push(
+                    Phase::Story,
+                    origin,
+                    Step::Event {
+                        event: e.clone(),
+                        applied: result.is_ok(),
+                    },
+                    Some(&state),
+                )
+            }
             result.map_err(|mut d| {
                 d.event = Some(e.id.clone());
                 context(d, s)
             })?;
         }
-        check_outcomes(&state, s, false)?;
+        check_outcomes(&state, s, i, false, &mut log)?;
+        if let Some(l) = &mut log {
+            l.push(Phase::Story, origin, Step::Completed, None)
+        }
     }
     state.audience.clear();
-    for s in p
+    for (i, s) in p
         .scenes
         .iter()
         .take(boundary.map_or(p.scenes.len(), |(i, after)| i + usize::from(after)))
+        .enumerate()
     {
+        let origin = Some((s, i));
+        if let Some(l) = &mut log {
+            l.push(Phase::Presentation, origin, Step::Entered, None)
+        }
         for c in &s.requires {
             if matches!(c, Condition::Audience { .. }) {
-                state.check(c).map_err(|d| context(d, s))?
+                evaluate(&state, c, "requires", origin, &mut log).map_err(|d| context(d, s))?
             }
         }
         for e in &s.events {
             if let Action::Reveal { fact } = &e.action {
                 state.audience.insert(fact.clone());
+                if let Some(l) = &mut log {
+                    l.push(
+                        Phase::Presentation,
+                        origin,
+                        Step::Reveal {
+                            event: e.id.clone(),
+                            fact: fact.clone(),
+                        },
+                        Some(&state),
+                    )
+                }
             }
         }
-        check_outcomes(&state, s, true)?;
+        check_outcomes(&state, s, i, true, &mut log)?;
+        if let Some(l) = &mut log {
+            l.push(Phase::Presentation, origin, Step::Completed, None)
+        }
     }
     if cut.is_none() {
         for c in &p.outcomes {
-            state.check(c).map_err(|mut d| {
+            evaluate(&state, c, "outcome", None, &mut log).map_err(|mut d| {
                 d.code = "E0303";
                 d
             })?
@@ -485,10 +549,45 @@ pub fn replay(p: &Production, cut: Option<(&SceneId, bool)>) -> ResultOf<State> 
     Ok(state)
 }
 
-fn check_outcomes(state: &State, s: &Scene, audience: bool) -> ResultOf<()> {
+fn evaluate(
+    state: &State,
+    c: &Condition,
+    stage: &str,
+    origin: Option<(&Scene, usize)>,
+    log: &mut Option<&mut Recorder>,
+) -> ResultOf<()> {
+    let result = state.check(c);
+    if let Some(l) = log {
+        let phase = if origin.is_none() {
+            Phase::Compilation
+        } else if matches!(c, Condition::Audience { .. }) {
+            Phase::Presentation
+        } else {
+            Phase::Story
+        };
+        l.push(
+            phase,
+            origin,
+            Step::Check {
+                condition: c.clone(),
+                stage: stage.into(),
+                passed: result.is_ok(),
+            },
+            None,
+        )
+    }
+    result
+}
+fn check_outcomes(
+    state: &State,
+    s: &Scene,
+    i: usize,
+    audience: bool,
+    log: &mut Option<&mut Recorder>,
+) -> ResultOf<()> {
     for c in &s.ensures {
         if matches!(c, Condition::Audience { .. }) == audience {
-            state.check(c).map_err(|mut d| {
+            evaluate(state, c, "ensures", Some((s, i)), log).map_err(|mut d| {
                 d.code = "E0303";
                 context(d, s)
             })?

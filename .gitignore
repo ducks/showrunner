@@ -9,3 +9,6 @@ result
 **/candidates/
 /examples/
 /productions/
+!fixtures/harbor/Series.toml
+!fixtures/harbor/scenes/briefing.fountain
+!fixtures/failure/Series.toml

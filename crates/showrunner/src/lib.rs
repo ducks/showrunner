@@ -8,6 +8,7 @@ use std::{
 pub mod analysis;
 pub mod generation;
 pub mod planner;
+pub mod record;
 pub mod render;
 macro_rules! ids {
     ($($id:ident),*) => {$(
@@ -243,21 +244,24 @@ pub fn parse(src: &str) -> ResultOf<Production> {
     Ok(p)
 }
 pub fn load(root: &Path) -> ResultOf<Production> {
-    let mut p = parse(&read(root, "Series.toml")?)?;
+    resolve_inputs(|path| read_exact_text(root, path))
+}
+fn resolve_inputs(mut read_file: impl FnMut(&str) -> ResultOf<String>) -> ResultOf<Production> {
+    let mut p = parse(&read_file("Series.toml")?.replace("\r\n", "\n"))?;
     for s in &mut p.scenes {
         for v in s.variants.values_mut() {
             if let Some(file) = &v.approved {
                 if !file.starts_with("approved/") {
                     return Err(error("E0005", "Locked lines belong under approved/"));
                 }
-                v.content = Some(read_exact_text(root, file)?);
+                v.content = Some(read_file(file)?);
             }
         }
         if let Some(file) = &s.source {
             if !s.text.is_empty() {
                 return Err(error("E0005", "Choose text or source"));
             }
-            s.text = read(root, file)?;
+            s.text = read_file(file)?.replace("\r\n", "\n");
         }
     }
     Ok(p)
@@ -319,7 +323,10 @@ pub struct Compiled {
     pub selections: generation::Lock,
     pub warnings: Vec<Diagnostic>,
 }
-pub fn compile(mut p: Production) -> ResultOf<Compiled> {
+pub fn compile(p: Production) -> ResultOf<Compiled> {
+    compile_observed(p, None)
+}
+fn compile_observed(mut p: Production, log: Option<&mut record::Recorder>) -> ResultOf<Compiled> {
     resolve(&p)?;
     if let Some(problem) = &p.planning {
         problem.validate(&p)?
@@ -337,7 +344,7 @@ pub fn compile(mut p: Production) -> ResultOf<Compiled> {
 
     p.characters.sort_by(|a, b| a.id.cmp(&b.id));
     analysis::dependencies(&p)?;
-    let state = replay(&p, None).map_err(|mut d| {
+    let state = state::replay_observed(&p, None, log).map_err(|mut d| {
         if let (Some(w), Some(f)) = (&d.character, &d.fact) {
             if let Some(actor) = p.characters.iter().find(|c| c.id == *w) {
                 d.message = format!("{} does not know {f} yet", actor.name)

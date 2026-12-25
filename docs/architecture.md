@@ -38,3 +38,7 @@ Use a Git worktree for an alternate cut. Run showrunner -C original diff alterna
 ## Interfaces for editors
 
 A Neovim command can run showrunner check --json on save, decode stdout with vim.json.decode and set a quickfix entry using file, line, code and message. Exit 1 carries a diagnostic. Resolve file against the project root. A future language server can keep the same identities for jumps to discoveries. Tree-sitter can handle syntax, while semantic diagnostics, MCP queries and interactive inspection should call the library. These adapters do not ship today.
+
+## Immutable executions
+
+The optional record module surrounds the same parse, resolve, compile and render functions. InputSnapshot buffers the actual source reads. record::Recorder receives observations from the live reducer. Ordinary compile and replay call the identical functions without allocating an event log. The constructor returns a Record for a failed compiler attempt when the snapshot was obtainable. Storage, integrity checks and semantic comparison are separate modules. See docs/decisions/001-records.md.
