@@ -7,5 +7,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: make check smoke docs
+      - run: make check smoke docs production-demo
+        env:
+          SHOWRUNNER_REVISION: ${{ github.sha }}
+          SHOWRUNNER_DIRTY: "false"
       - run: git diff --exit-code

@@ -1,0 +1,19 @@
+schema = 1
+title = "Missed Call"
+locations = ["pier"]
+facts = { bridge-closed = true }
+
+[[characters]]
+id = "alex"
+name = "Alex"
+location = "pier"
+
+[[scenes]]
+id = "meeting"
+episode = "crossing"
+at = 20
+location = "pier"
+cast = ["alex"]
+events = [
+  {id="warning",action={kind="claim",who="alex",fact="bridge-closed",stance="truth"}},
+]

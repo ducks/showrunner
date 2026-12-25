@@ -1,0 +1,55 @@
+schema = 1
+title = "The Night Crossing"
+locations = ["pier"]
+facts = { bridge-closed = true }
+outcomes = [{kind="audience",fact="bridge-closed"}]
+
+[[characters]]
+id = "ines"
+name = "Ines"
+location = "pier"
+knows = ["bridge-closed"]
+
+[[characters]]
+id = "alex"
+name = "Alex"
+location = "pier"
+
+[[characters]]
+id = "morgan"
+name = "Morgan"
+location = "pier"
+beliefs = { bridge-closed = "no" }
+
+[[scenes]]
+id = "radio"
+episode = "crossing"
+at = 10
+location = "pier"
+cast = ["ines","alex"]
+text = """
+EXT. PIER - NIGHT
+
+Ines holds the radio to Alex's ear.
+"""
+events = [
+  {id="transmission",action={kind="learn",who="alex",fact="bridge-closed"}},
+  {id="broadcast",action={kind="reveal",fact="bridge-closed"}},
+]
+
+[[scenes]]
+id = "meeting"
+episode = "crossing"
+at = 20
+location = "pier"
+cast = ["alex","morgan"]
+depends = ["radio"]
+source = "scenes/briefing.fountain"
+requires = [
+  {kind="knows",who="alex",fact="bridge-closed"},
+  {kind="audience",fact="bridge-closed"},
+]
+events = [
+  {id="warning",action={kind="claim",who="alex",fact="bridge-closed",stance="truth"}},
+  {id="response",action={kind="believe",who="morgan",fact="bridge-closed",value="suspect"}},
+]

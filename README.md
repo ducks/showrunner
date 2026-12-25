@@ -21,6 +21,38 @@ showrunner build
 
 Edit Series.toml to add characters and scenes. Set text inline or point source to a Fountain file. Open dist/index.html after a build. Use a separate directory or repository for your own productions.
 
+## Capture and compare productions
+
+A production record preserves the exact sources, build identity, trace, diagnostics and rendered files for one execution. Running `build` still writes replaceable output. Running `produce` always requires a new destination.
+
+Try `make production-demo` for the complete experiment, or run these commands from the repository root.
+
+```sh
+make build
+sr=target/debug/showrunner
+lab=$(mktemp -d)
+cp -R fixtures/harbor "$lab/source"
+"$sr" -C "$lab/source" produce --scenario crossing -o "$lab/a"
+"$sr" inspect "$lab/a"
+"$sr" trace "$lab/a" --scene meeting --character morgan
+"$sr" state "$lab/a" --event 14 --character morgan
+"$sr" state "$lab/a" --scene meeting --before --audience
+
+sed 's/value="suspect"/value="yes"/' fixtures/harbor/Series.toml > "$lab/source/Series.toml"
+"$sr" -C "$lab/source" produce --scenario crossing -o "$lab/b"
+"$sr" diff "$lab/a" "$lab/b"
+"$sr" verify "$lab/a"
+"$sr" verify "$lab/b"
+
+mv "$lab/source" "$lab/relocated"
+"$sr" reproduce "$lab/a" -o "$lab/repeat"
+"$sr" diff "$lab/a" "$lab/repeat" --exit-code
+```
+
+The bridge is closed in both versions. Ines knows at the start and Alex learns from the radio. The first divergence occurs in the meeting, at the response event. Morgan moves from suspicion to belief in the alternate result. Neither response grants knowledge. The replay uses the baseline archive even after the source project moves.
+
+Use `--json` for tooling. The final comparison should report identical productions when the engine and inputs match. A clean source revision is required to report an exact provenance match. Verification alone establishes internal consistency. See docs/productions.md for failure records, inspection boundaries and the Rust API.
+
 ## See a continuity error
 
 This synthetic test requires a fact before the actor has learned it. Run from the repository root after `make build`.
@@ -49,6 +81,8 @@ For local development use a Cargo path dependency on crates/showrunner. Run `mak
 
 ## Technical guides
 
+- docs/production-format.md defines archive layout, identity, integrity and build provenance.
+- docs/production-comparison.md explains semantic alignment and divergence.
 - docs/configuration.md covers the input format and CLI.
 - docs/continuity.md explains event ordering, state and diagnostics.
 - docs/architecture.md and docs/architecture/determinism.md describe compilation and reproducibility.
@@ -56,7 +90,7 @@ For local development use a Cargo path dependency on crates/showrunner. Run `mak
 - docs/generation.md covers seeded variants and approved content locks.
 - docs/narrative-planning.md describes experimental bounded search.
 
-Run `make help` for development targets and `make bench` for synthetic workloads. This repository contains the engine, technical documentation and synthetic tests. Keep authoring data and generated files separate from the engine.
+Run `make help` for development targets and `make bench` for synthetic workloads. This repository contains the engine, technical documentation, synthetic tests and a small generic workflow fixture. Keep authoring data and generated files separate from the engine.
 
 ## Licensing
 

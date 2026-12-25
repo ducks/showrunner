@@ -1,9 +1,9 @@
-targets := help build release test check fmt lint docs setup clean smoke test-integration test-determinism bench dist release-check format
+targets := help build release test check fmt lint docs setup clean smoke test-integration test-determinism bench dist release-check format production-demo production-test production-diff
 .PHONY: $(targets)
 help:
 	@echo "Setup      setup build release clean"
 	@echo "Quality    fmt format lint test test-integration test-determinism check"
-	@echo "Writers    smoke"
+	@echo "Writers    smoke production-demo production-test production-diff"
 	@echo "Delivery   docs bench release-check dist"
 	@echo "Start with make check smoke"
 build:
@@ -42,3 +42,9 @@ dist: release-check
 	mkdir -p dist
 	tar -czf dist/showrunner-$$(rustc -vV | awk '/^host/ {print $$2}').tar.gz -C target/release showrunner
 	tar -tzf dist/showrunner-$$(rustc -vV | awk '/^host/ {print $$2}').tar.gz
+production-test:
+	cargo test --locked --test records
+production-demo: build
+	sh tools/production-demo.sh target/debug/showrunner
+production-diff: build
+	sh tools/production-demo.sh target/debug/showrunner --diff

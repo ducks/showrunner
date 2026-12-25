@@ -1,5 +1,7 @@
 ARG RUST_IMAGE=rust:1.100.1-bookworm
 FROM ${RUST_IMAGE} AS builder
+ARG SHOWRUNNER_REVISION
+ARG SHOWRUNNER_DIRTY
 WORKDIR /src
 COPY . .
 RUN cargo build --locked --release

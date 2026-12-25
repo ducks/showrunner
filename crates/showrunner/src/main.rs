@@ -1,11 +1,12 @@
 use clap::{Parser, Subcommand};
 use showrunner::*;
+mod archive_cli;
 use std::{fs, path::PathBuf, process::ExitCode};
 #[derive(Parser)]
 #[command(
     version,
     about,
-    after_help = "Try showrunner init example, then showrunner -C example build.\nExit codes 0 success, 1 diagnostic, 2 usage."
+    after_help = "Try showrunner init example, then showrunner -C example build.\nExit codes 0 success, 1 diagnostic, 2 usage, 3 requested diff status."
 )]
 struct Args {
     #[arg(short = 'C', long, global = true, default_value = ".")]
@@ -49,11 +50,68 @@ enum Command {
         #[arg(long)]
         character: Option<String>,
     },
-    /// Read character state or a fact's evidence at a scene or episode
+    /// Capture the complete project in a new immutable production directory
+    Produce {
+        #[arg(short, long)]
+        output: PathBuf,
+        #[arg(long)]
+        name: Option<String>,
+        #[arg(long)]
+        scenario: Option<String>,
+        #[arg(long)]
+        series: Option<String>,
+        /// Metadata only. Capture always compiles the entire story.
+        #[arg(long)]
+        season: Option<u16>,
+        /// Metadata only. Capture always compiles the entire story.
+        #[arg(long)]
+        episode: Option<String>,
+        /// Snapshot Series.lock and require matching selections
+        #[arg(long)]
+        locked: bool,
+    },
+    /// Verify archive integrity without compiling
+    Verify {
+        record: PathBuf,
+        /// Verify only the manifest and input snapshot
+        #[arg(long)]
+        inputs_only: bool,
+    },
+    /// Recompile archived inputs with the current engine into a new directory
+    Reproduce {
+        record: PathBuf,
+        #[arg(short, long)]
+        output: PathBuf,
+    },
+    /// List compiler observations in sequence order
+    Trace {
+        record: PathBuf,
+        #[arg(long)]
+        scene: Option<String>,
+        #[arg(long)]
+        character: Option<String>,
+    },
+    /// Inspect historical state. Default is final, event is a trace sequence number.
+    State {
+        record: PathBuf,
+        #[arg(long, group = "cut")]
+        initial: bool,
+        #[arg(long, group = "cut")]
+        event: Option<usize>,
+        #[arg(long, group = "cut")]
+        scene: Option<String>,
+        #[arg(long, requires = "scene")]
+        before: bool,
+        #[arg(long, group = "view")]
+        character: Option<String>,
+        #[arg(long, group = "view")]
+        audience: bool,
+    },
+    /// Inspect a record directory, or inspect character ID / fact ID in a project
     Inspect {
-        #[arg(value_parser=["character","fact"])]
+        #[arg(value_name = "RECORD_OR_KIND")]
         kind: String,
-        id: String,
+        id: Option<String>,
         #[arg(long)]
         at: Option<String>,
     },
@@ -63,8 +121,16 @@ enum Command {
         kind: String,
         id: String,
     },
-    /// Compare final state and scene changes against another production
-    Diff { other: PathBuf },
+    /// Compare two records, or compare -C project against one other project
+    Diff {
+        other: PathBuf,
+        second: Option<PathBuf>,
+        #[arg(long, requires = "second")]
+        stat: bool,
+        /// Return exit code 3 when the records differ
+        #[arg(long, requires = "second")]
+        exit_code: bool,
+    },
     /// Print an SVG graph
     Graph {
         #[arg(value_parser=["relationships","dependencies"])]
@@ -108,7 +174,10 @@ enum Command {
 fn io(e: std::io::Error) -> Box<Diagnostic> {
     error("E0005", e)
 }
-fn run(a: &Args) -> ResultOf<String> {
+fn run(a: &Args, status: &mut u8) -> ResultOf<String> {
+    if let Some(result) = archive_cli::run(a, status)? {
+        return Ok(result);
+    }
     let mut root = &a.project;
     match &a.cmd {
         Command::Init { path } => {
@@ -212,9 +281,10 @@ fn run(a: &Args) -> ResultOf<String> {
 }
 fn main() -> ExitCode {
     let a = Args::parse();
-    match run(&a) {
+    let mut status = 0;
+    match run(&a, &mut status) {
         Ok(s) => {
-            if a.quiet {
+            if a.quiet && status == 0 {
                 return ExitCode::SUCCESS;
             }
             if s.ends_with('\n') {
@@ -224,7 +294,7 @@ fn main() -> ExitCode {
             } else {
                 println!("{s}")
             }
-            ExitCode::SUCCESS
+            ExitCode::from(status)
         }
         Err(d) => {
             if a.json {
@@ -286,8 +356,15 @@ fn query(cmd: &Command, c: &Compiled) -> ResultOf<Option<String>> {
                 .ok_or_else(missing)?;
             json(&analysis::impact(p, &s.id))
         }
-        Command::Diff { other } => json(&analysis::diff(c, &compile(load(other)?)?)),
-        Command::Inspect { kind, id, at } => {
+        Command::Diff { other, .. } => json(&analysis::diff(c, &compile(load(other)?)?)),
+        Command::Inspect {
+            kind,
+            id: Some(id),
+            at,
+        } => {
+            if !matches!(kind.as_str(), "character" | "fact") {
+                return Err(error("E0005", "Choose character or fact"));
+            }
             let boundary = at
                 .as_ref()
                 .map(|id| {

@@ -10,3 +10,5 @@ For identical normalized source, approved content, root seed, algorithm and comp
 - Narrative consistency is a separate predicate. See tests/production.rs for cases where small valid edits make the story invalid. The first blocking error is deterministic for identical input order. Warnings use thread and episode order.
 
 Trust and traits use bounded integers. Time uses integer ticks and unsigned seconds. No floating point enters the reducer. See docs/generation.md for the draw algorithm. Change algorithm versions and review snapshots before altering ordering, numeric semantics or generation. Run make test-determinism and make check.
+
+For production records, the exact source bytes, including comments and original line endings, contribute to input identity. A distinct digest measures the compiled narrative projection. See docs/production-format.md for coverage, build provenance and limitations.

@@ -8,6 +8,9 @@
           pname = "showrunner";
           version = (builtins.fromTOML (builtins.readFile ./crates/showrunner/Cargo.toml)).package.version;
           src = self;
+          SHOWRUNNER_REVISION = self.rev or (nixpkgs.lib.removeSuffix "-dirty" (self.dirtyRev or ""));
+          SHOWRUNNER_DIRTY = if self ? rev then "false" else if self ? dirtyRev then "true" else "";
+
           cargoLock.lockFile = ./Cargo.lock;
         };
       });
