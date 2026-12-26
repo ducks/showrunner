@@ -480,3 +480,48 @@ impl Record {
 pub fn verify(path: &Path) -> ResultOf<Manifest> {
     Ok(Record::open(path)?.manifest)
 }
+
+/// Read a window with bounded memory. Check manifest and exact trace digest.
+/// Use verify separately for the archive's other payloads and state reconstruction.
+pub fn trace_window(
+    root: &Path,
+    offset: usize,
+    limit: usize,
+) -> ResultOf<(Vec<TraceEvent>, Option<usize>)> {
+    use std::io::{BufRead, BufReader};
+    if !(1..=100).contains(&limit) {
+        return Err(invalid("Trace limit is 1–100"));
+    }
+    let manifest = read_manifest(root)?;
+    let dir = root.join("trace");
+    directory(&dir, false)?;
+    let path = dir.join("events.jsonl");
+    if !fs::symlink_metadata(&path).map_err(io)?.is_file() {
+        return Err(invalid("Expected regular events.jsonl"));
+    }
+    let mut input = BufReader::new(fs::File::open(path).map_err(io)?);
+    let mut hash = blake3::Hasher::new();
+    let mut line = String::new();
+    let mut index = 0;
+    let mut page = Vec::new();
+    let end = offset.saturating_add(limit);
+    loop {
+        line.clear();
+        if input.read_line(&mut line).map_err(io)? == 0 {
+            break;
+        }
+        hash.update(line.as_bytes());
+        if (offset..end).contains(&index) {
+            let event: TraceEvent = decode(&line)?;
+            if event.sequence != index + 1 {
+                return Err(invalid("Invalid trace sequence"));
+            }
+            page.push(event)
+        }
+        index += 1;
+    }
+    if hash.finalize().to_hex().as_str() != manifest.trace_digest {
+        return Err(invalid("Trace digest mismatch"));
+    }
+    Ok((page, (index > end).then_some(end)))
+}

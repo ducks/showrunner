@@ -1,0 +1,6 @@
+kind = "item"
+id = "another"
+tags = ["timing"]
+characters = ["cook"]
+[details]
+text = "Repeat a detail."

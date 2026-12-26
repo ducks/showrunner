@@ -1,0 +1,6 @@
+kind = "relationship"
+id = "listen"
+source = "guest"
+target = "cook"
+[details]
+private = "Expects an answer."

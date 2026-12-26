@@ -10,6 +10,7 @@ pub mod generation;
 pub mod planner;
 pub mod record;
 pub mod render;
+pub mod room;
 macro_rules! ids {
     ($($id:ident),*) => {$(
         #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]

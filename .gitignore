@@ -7,8 +7,13 @@ result
 **/Series.lock
 **/approved/
 **/candidates/
-/examples/
+/examples/*
 /productions/
 !fixtures/harbor/Series.toml
 !fixtures/harbor/scenes/briefing.fountain
 !fixtures/failure/Series.toml
+**/development/.room-lock
+**/development/.pending-*
+**/productions/
+!fixtures/room/Series.toml
+!fixtures/room/development/counter.fountain

@@ -3,7 +3,7 @@
   outputs = { self, nixpkgs }:
     let each = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" "x86_64-darwin" ];
     in {
-      packages = each (system: let pkgs = nixpkgs.legacyPackages.${system}; in {
+      packages = each (system: let pkgs = nixpkgs.legacyPackages.${system}; in rec {
         default = pkgs.rustPlatform.buildRustPackage {
           pname = "showrunner";
           version = (builtins.fromTOML (builtins.readFile ./crates/showrunner/Cargo.toml)).package.version;
@@ -13,6 +13,7 @@
 
           cargoLock.lockFile = ./Cargo.lock;
         };
+        mcp = default.overrideAttrs (_: { cargoBuildFeatures = [ "mcp" ]; cargoCheckFeatures = [ "mcp" ]; });
       });
       devShells = each (system: let pkgs = nixpkgs.legacyPackages.${system}; in {
         default = pkgs.mkShell {

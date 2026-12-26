@@ -38,6 +38,7 @@ fn main() {
     let root = Path::new("../..");
     let workspace = root.join("crates/showrunner").canonicalize().ok() == env::current_dir().ok();
     if workspace {
+        fingerprint(&root.join("skills/showrunner/references"), &mut files);
         for file in ["Cargo.toml", "Cargo.lock"] {
             if root.join(file).is_file() {
                 files.push(root.join(file))

@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: make check smoke docs production-demo
+      - run: make check smoke docs production-demo writers-room-demo mcp-test
         env:
           SHOWRUNNER_REVISION: ${{ github.sha }}
           SHOWRUNNER_DIRTY: "false"

@@ -1,0 +1,21 @@
+schema = 1
+title = "Timer test"
+locations = ["kitchen"]
+
+[[characters]]
+id = "cook"
+name = "Cook"
+location = "kitchen"
+
+[[characters]]
+id = "guest"
+name = "Guest"
+location = "kitchen"
+
+[[scenes]]
+id = "counter"
+episode = "teaser"
+at = 1
+location = "kitchen"
+cast = ["cook", "guest"]
+source = "development/counter.fountain"

@@ -6,6 +6,22 @@ Showrunner is a deterministic narrative compiler, Rust library and command-line 
 
 The engine keeps world facts, character knowledge, beliefs, claims and audience reveals separate. Story time and presentation order can differ. A line can be a guess, a lie or a statement that requires evidence. You supply those annotations. The compiler checks them without interpreting the prose.
 
+## Start in the writers’ room
+
+A premise can come before the screenplay. Keep creative documents, notes and proposals in development/. Only explicitly authored compiler inputs determine the fictional world. Work offline with a text editor or connect an agent through the optional stdio server.
+
+```sh
+make writers-room-demo
+sr=target/debug/showrunner
+"$sr" -C fixtures/room develop outline teaser
+"$sr" -C fixtures/room context counter
+"$sr" -C fixtures/room develop preview quiet
+"$sr" workflow show write_scene
+"$sr" -C ../my-story develop init
+```
+
+Edit ../my-story/development/spec.toml. Add characters and scenes as ordinary files. See docs/writers-room.md for a complete first scene, docs/mcp.md for the optional adapter and skills/showrunner/SKILL.md for the portable writing skill. The synthetic room fixture keeps the source separate from editorial notes and a delivery proposal.
+
 ## Try the CLI
 
 Use the pinned Rust toolchain or enter the development environment with `nix develop`.
@@ -90,7 +106,7 @@ For local development use a Cargo path dependency on crates/showrunner. Run `mak
 - docs/generation.md covers seeded variants and approved content locks.
 - docs/narrative-planning.md describes experimental bounded search.
 
-Run `make help` for development targets and `make bench` for synthetic workloads. This repository contains the engine, technical documentation, synthetic tests and a small generic workflow fixture. Keep authoring data and generated files separate from the engine.
+Run `make help` for development targets and `make bench` for synthetic workloads. This repository contains the engine, technical documentation, synthetic tests and generic workflow fixtures. Keep authoring data and generated files separate from the engine.
 
 ## Licensing
 

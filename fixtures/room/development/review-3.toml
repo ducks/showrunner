@@ -1,0 +1,6 @@
+kind = "note"
+id = "review-3"
+status = "open"
+target = "counter"
+[details]
+observation = "Check light."

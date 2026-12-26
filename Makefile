@@ -1,9 +1,10 @@
-targets := help build release test check fmt lint docs setup clean smoke test-integration test-determinism bench dist release-check format production-demo production-test production-diff
+targets := help build release test check fmt lint docs setup clean smoke test-integration test-determinism bench dist release-check format production-demo production-test production-diff writers-room-demo mcp mcp-test
 .PHONY: $(targets)
 help:
 	@echo "Setup      setup build release clean"
 	@echo "Quality    fmt format lint test test-integration test-determinism check"
 	@echo "Writers    smoke production-demo production-test production-diff"
+	@echo "Room       writers-room-demo mcp mcp-test"
 	@echo "Delivery   docs bench release-check dist"
 	@echo "Start with make check smoke"
 build:
@@ -48,3 +49,11 @@ production-demo: build
 	sh tools/production-demo.sh target/debug/showrunner
 production-diff: build
 	sh tools/production-demo.sh target/debug/showrunner --diff
+
+writers-room-demo: build
+	sh tools/writers-room-demo.sh target/debug/showrunner
+mcp:
+	cargo build --locked --features mcp
+mcp-test:
+	cargo clippy --locked --all-features --all-targets -- -D warnings
+	cargo test --locked --features mcp --test mcp

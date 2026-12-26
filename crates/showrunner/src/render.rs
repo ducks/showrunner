@@ -1,7 +1,12 @@
 use super::*;
 pub fn fountain(p: &Production, id: &EpisodeId) -> String {
-    let mut out = format!("Title: {}\n\n", p.title);
-    for s in p.scenes.iter().filter(|s| s.episode == *id) {
+    let mut scenes = p.scenes.iter().filter(|s| s.episode == *id).peekable();
+    let mut out = if scenes.peek().is_some_and(|s| s.text.starts_with("Title: ")) {
+        String::new()
+    } else {
+        format!("Title: {}\n\n", p.title)
+    };
+    for s in scenes {
         out.push_str(&s.text);
         if !out.ends_with('\n') {
             out.push('\n')

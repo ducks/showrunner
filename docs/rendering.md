@@ -14,4 +14,4 @@ A direct build writes to the production’s dist unless -o is given. Open index.
 
 Each cast listing counts one appearance. Seconds sum author estimates. These figures measure the written excerpt only. No inference from page length or speech speed is involved.
 
-Showrunner concatenates Fountain after a generated title field, preserving authored headings, Unicode, action, cues, parentheticals, notes, transitions, numbers and page breaks. It inserts a blank separator at scene boundaries. Use a Fountain editor for pagination. A dependable PDF target needs pinned fonts, line wrapping, split dialogue and visual review of page breaks. No PDF or FDX renderer ships here.
+Showrunner keeps a leading Title: field in the first scene and otherwise concatenates Fountain after a generated title field, preserving authored headings, Unicode, action, cues, parentheticals, notes, transitions, numbers and page breaks. It inserts a blank separator at scene boundaries. Use a Fountain editor for pagination. A dependable PDF target needs pinned fonts, line wrapping, split dialogue and visual review of page breaks. No PDF or FDX renderer ships here.

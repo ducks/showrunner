@@ -4,7 +4,8 @@ ARG SHOWRUNNER_REVISION
 ARG SHOWRUNNER_DIRTY
 WORKDIR /src
 COPY . .
-RUN cargo build --locked --release
+ARG CARGO_FEATURES=""
+RUN cargo build --locked --release --features "$CARGO_FEATURES"
 FROM debian:bookworm-slim
 COPY --from=builder /src/target/release/showrunner /usr/local/bin/
 WORKDIR /project

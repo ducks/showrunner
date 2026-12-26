@@ -1,0 +1,7 @@
+kind = "scene"
+id = "counter"
+episode = "teaser"
+location = "kitchen"
+characters = ["cook", "guest"]
+[details]
+delivery = "Unspecified"

@@ -1,6 +1,9 @@
 use clap::{Parser, Subcommand};
 use showrunner::*;
 mod archive_cli;
+#[cfg(feature = "mcp")]
+mod mcp;
+mod room_cli;
 use std::{fs, path::PathBuf, process::ExitCode};
 #[derive(Parser)]
 #[command(
@@ -31,6 +34,28 @@ struct Args {
 }
 #[derive(Subcommand)]
 enum Command {
+    /// Manage development material and editorial review
+    Develop {
+        #[command(subcommand)]
+        operation: room_cli::Develop,
+    },
+    /// Assemble writing context for an entity ID, review or production:ID
+    Context {
+        focus: String,
+        #[arg(long, default_value_t = 32768)]
+        limit: usize,
+    },
+    /// Read shared writing prompts
+    Workflow {
+        #[command(subcommand)]
+        operation: room_cli::Workflow,
+    },
+    #[cfg(feature = "mcp")]
+    /// Serve the selected project over stdio (explicit -C required)
+    Mcp {
+        #[command(subcommand)]
+        operation: mcp::Mode,
+    },
     /// Start a single-file production in a new directory
     Init { path: PathBuf },
     /// Check references and continuity
@@ -175,6 +200,9 @@ fn io(e: std::io::Error) -> Box<Diagnostic> {
     error("E0005", e)
 }
 fn run(a: &Args, status: &mut u8) -> ResultOf<String> {
+    if let Some(result) = room_cli::run(a, status)? {
+        return Ok(result);
+    }
     if let Some(result) = archive_cli::run(a, status)? {
         return Ok(result);
     }
@@ -277,10 +305,24 @@ fn run(a: &Args, status: &mut u8) -> ResultOf<String> {
             &serde_json::json!({"scenes":c.production.scenes.len(),"warnings":c.warnings}),
         ));
     }
-    Ok(format!("OK · {} scenes", c.production.scenes.len()))
+    let count = c.production.scenes.len();
+    Ok(format!(
+        "OK · {count} scene{}",
+        if count == 1 { "" } else { "s" }
+    ))
 }
 fn main() -> ExitCode {
-    let a = Args::parse();
+    use clap::{CommandFactory, FromArgMatches};
+    let matches = Args::command().get_matches();
+    let a = Args::from_arg_matches(&matches).unwrap_or_else(|e| e.exit());
+    #[cfg(feature = "mcp")]
+    if let Command::Mcp { operation } = a.cmd {
+        if matches.value_source("project") != Some(clap::parser::ValueSource::CommandLine) {
+            eprintln!("Specify --project DIR");
+            return ExitCode::from(2);
+        }
+        return mcp::serve(operation, a.project);
+    }
     let mut status = 0;
     match run(&a, &mut status) {
         Ok(s) => {

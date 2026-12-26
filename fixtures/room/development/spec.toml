@@ -1,0 +1,4 @@
+kind = "series"
+id = "spec"
+title = "Timer test"
+constraints = ["No explanatory voiceover."]

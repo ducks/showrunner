@@ -37,7 +37,7 @@ Use a Git worktree for an alternate cut. Run showrunner -C original diff alterna
 
 ## Interfaces for editors
 
-A Neovim command can run showrunner check --json on save, decode stdout with vim.json.decode and set a quickfix entry using file, line, code and message. Exit 1 carries a diagnostic. Resolve file against the project root. A future language server can keep the same identities for jumps to discoveries. Tree-sitter can handle syntax, while semantic diagnostics, MCP queries and interactive inspection should call the library. These adapters do not ship today.
+A Neovim command can run showrunner check --json on save, decode stdout with vim.json.decode and set a quickfix entry using file, line, code and message. Exit 1 carries a diagnostic. Resolve file against the project root. A future language server can keep the same identities for jumps to discoveries. Tree-sitter can handle syntax, while semantic diagnostics, MCP queries and interactive inspection should call the library. The optional stdio adapter now exposes the room and compiler. An editor server remains future work.
 
 ## Immutable executions
 

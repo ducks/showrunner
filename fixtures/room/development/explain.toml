@@ -1,0 +1,6 @@
+kind = "relationship"
+id = "explain"
+source = "cook"
+target = "guest"
+[details]
+private = "Waits for a signal."

@@ -19,7 +19,7 @@ mod comparison;
 mod storage;
 mod trace;
 pub use comparison::{Comparison, Difference, Divergence, compare};
-pub use storage::{InputSnapshot, verify};
+pub use storage::{InputSnapshot, trace_window, verify};
 pub(crate) use trace::Recorder;
 pub use trace::{Boundary, Change, Origin, Phase, Step, TraceEvent};
 

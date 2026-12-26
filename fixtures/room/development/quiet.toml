@@ -1,0 +1,7 @@
+kind = "proposal"
+id = "quiet"
+status = "proposed"
+target = "counter"
+[change]
+field = "delivery"
+value = "Silent"
